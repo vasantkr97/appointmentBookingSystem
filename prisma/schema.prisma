@@ -1,0 +1,120 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                      String      @id @default(uuid())
+  name                    String
+  email                   String      @unique
+  password                String
+  role                    Role      
+  bio                     String
+  skills                  Json
+  hourly_rate             Decimal    @db.Decimal(10, 2)
+  profile_image           String
+
+  created_at               DateTime    @default(now())
+
+  services                 Service[]
+  projects                 Project[]   @relation("ClientProjects")
+  proposals                Proposal[]
+}
+
+model Service {
+  id                       String        @id @default(uuid())
+
+  freelancer_id            String
+  freelancer               User          @relation(fields: [freelancer_id], references: [id])
+
+  title                    String
+  description              String
+  category                 String
+  pricing_type             PricingType
+  price                    Decimal       @db.Decimal(10, 2)
+  delivery_days            Int
+  rating                   Decimal       @default(0.0) @db.Decimal(3, 2)
+  total_reviews            Int           @default(0)
+
+  created_at               DateTime      @default(now())
+
+  @@index([freelancer_id])
+}
+
+model Project {
+  id                       String        @id @default(uuid())
+
+  client_id                String
+  client                   User          @relation("ClientProjects", fields: [client_id], references: [id])
+
+  title                    String
+  description              String
+  category                 String
+  budget_min               Decimal       @db.Decimal(10, 2)
+  budget_max               Decimal       @db.Decimal(10, 2)
+  deadline                 DateTime
+  status                   StatusProject @default(open)
+  required_skills          Json
+
+  created_at               DateTime      @default(now())
+
+  proposals                Proposal[]
+}
+
+
+
+model Proposal {
+  id                       String           @id @default(uuid())
+
+  project_id               String
+  project                  Project          @relation(fields: [project_id], references: [id])
+
+  freelancer_id            String
+  freelancer               User             @relation(fields: [freelancer_id], references: [id])
+
+  cover_letter             String
+  proposed_price           Decimal          @db.Decimal(10, 2)
+  estimated_duration       Int
+  status                   StatusProposal   @default(pending)
+
+  submitted_at             DateTime         @default(now())
+
+  @@unique([project_id, freelancer_id])
+  @@index([freelancer_id])
+}
+
+
+
+enum Role {
+  client
+  freelancer
+}
+
+enum PricingType {
+  fixed
+  hourly
+}
+
+enum StatusProject {
+  open
+  in_progress
+  completed
+  cancelled
+}
+
+enum StatusProposal {
+  pending
+  accepted
+  rejected
+}
+
